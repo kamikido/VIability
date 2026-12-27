@@ -1088,32 +1088,75 @@ class NvidiaStyleApp(tk.Tk):
         rf.pack_propagate(False)
         font_row = ("Segoe UI", 9, "bold") if (show_preview and is_diff) else ("Segoe UI", 9)
 
-        tk.Label(rf, text=name, fg=TEXT if is_diff else MUTED, bg=SURFACE, font=font_row, width=32, anchor="w").pack(
-            side="left"
-        )
+        opts = self._get_options_for_key(fk, key)
         tk.Label(
-            rf, text=fmt_val(c_raw), fg=TEXT if is_diff else MUTED, bg=SURFACE, font=font_row, width=22, anchor="w"
+            rf,
+            text=name,
+            fg=TEXT if (is_diff or opts) else MUTED,
+            bg=SURFACE,
+            font=font_row,
+            width=32,
+            anchor="w",
         ).pack(side="left")
 
-        opts = self._get_options_for_key(fk, key)
-        if show_preview:
-            tgt_txt = fmt_val(t_raw) + ("  ▾" if opts else "")
+        def _make_dropdown_cell(parent: tk.Widget, value_raw: str, fg_color: str, cell_w: int = 340) -> None:
+            cell = tk.Frame(
+                parent,
+                bg=SURFACE,
+                width=cell_w,
+                height=26,
+                cursor="hand2" if opts else "",
+            )
+            cell.pack(side="left", pady=3)
+            cell.pack_propagate(False)
+
             val_lbl = tk.Label(
-                rf,
-                text=tgt_txt,
-                fg=ACCENT if is_diff else MUTED,
+                cell,
+                text=fmt_val(value_raw),
+                fg=fg_color,
                 bg=SURFACE,
                 font=font_row,
                 anchor="w",
+                padx=6,
                 cursor="hand2" if opts else "",
             )
-            val_lbl.pack(side="left", fill="x", expand=True)
+            val_lbl.pack(side="left", fill="both", expand=True)
+
+            widgets = [cell, val_lbl]
             if opts:
-                val_lbl.bind("<Button-1>", lambda _e, w=val_lbl, k=key, v=t_raw: self._open_dropdown(w, k, v))
-        elif opts:
-            edit_lbl = tk.Label(rf, text="▾", fg=MUTED, bg=SURFACE, font=("Segoe UI", 9), cursor="hand2", padx=8)
-            edit_lbl.pack(side="right")
-            edit_lbl.bind("<Button-1>", lambda _e, w=edit_lbl, k=key, v=c_raw: self._open_dropdown(w, k, v))
+                arrow_lbl = tk.Label(
+                    cell,
+                    text="▾",
+                    fg=MUTED if fg_color == MUTED else fg_color,
+                    bg=SURFACE,
+                    font=("Segoe UI", 9),
+                    padx=6,
+                    cursor="hand2",
+                )
+                arrow_lbl.pack(side="right", fill="y")
+                widgets.append(arrow_lbl)
+
+                def _set_hover(active: bool) -> None:
+                    bg_col = SURFACE_HOVER if active else SURFACE
+                    for w in widgets:
+                        w.config(bg=bg_col)
+
+                for w in widgets:
+                    w.bind("<Enter>", lambda _e: _set_hover(True))
+                    w.bind("<Leave>", lambda _e: _set_hover(False))
+                    w.bind(
+                        "<Button-1>",
+                        lambda _e, anchor=cell, k=key, v=value_raw: self._open_dropdown(anchor, k, v),
+                    )
+
+        if show_preview:
+            tk.Label(
+                rf, text=fmt_val(c_raw), fg=TEXT if is_diff else MUTED, bg=SURFACE, font=font_row, width=22, anchor="w"
+            ).pack(side="left")
+            _make_dropdown_cell(rf, t_raw, ACCENT if is_diff else MUTED, cell_w=280)
+        else:
+            fg_cur = TEXT if (is_diff or opts) else MUTED
+            _make_dropdown_cell(rf, c_raw, fg_cur, cell_w=340)
 
         tk.Frame(self.tbl_inner, bg=DIVIDER, height=1).pack(fill="x")
 
@@ -1226,10 +1269,10 @@ class NvidiaStyleApp(tk.Tk):
         tk.Label(hdr, text="Настройка", fg=TEXT, bg=SURFACE, font=("Segoe UI", 9, "bold"), width=32, anchor="w").pack(
             side="left"
         )
-        tk.Label(hdr, text="Текущее значение", fg=TEXT, bg=SURFACE, font=("Segoe UI", 9, "bold"), width=22, anchor="w").pack(
-            side="left"
-        )
         if show_preview:
+            tk.Label(hdr, text="Текущее значение", fg=TEXT, bg=SURFACE, font=("Segoe UI", 9, "bold"), width=22, anchor="w").pack(
+                side="left"
+            )
             p_title = "Предпросмотр (Пользовательское)" if is_custom else "Предпросмотр"
             tk.Label(
                 hdr,
@@ -1238,6 +1281,17 @@ class NvidiaStyleApp(tk.Tk):
                 bg=SURFACE,
                 font=("Segoe UI", 9, "bold"),
                 anchor="w",
+                padx=6,
+            ).pack(side="left", fill="x", expand=True)
+        else:
+            tk.Label(
+                hdr,
+                text="Текущее значение",
+                fg=TEXT,
+                bg=SURFACE,
+                font=("Segoe UI", 9, "bold"),
+                anchor="w",
+                padx=6,
             ).pack(side="left", fill="x", expand=True)
         tk.Frame(self.tbl_inner, bg=DIVIDER, height=1).pack(fill="x")
 
