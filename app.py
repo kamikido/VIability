@@ -636,6 +636,10 @@ class NvidiaStyleApp(tk.Tk):
         ok, msg = launch_fork(fk, open_native_launcher=open_native_launcher)
         if not ok:
             messagebox.showerror("Ошибка запуска", msg)
+            return
+        if not open_native_launcher:
+            self.btn_play.config(text="ЗАПУЩЕНО…", state="disabled")
+            self.after(2200, lambda: self.btn_play.config(text="ИГРАТЬ", state="normal" if self.current_fork else "disabled"))
 
     def _on_open_logs(self) -> None:
         fk = self.current_fork

@@ -1,16 +1,23 @@
-"""Запуск сборок VODKA 0.9.2 / vodka-continued 1.1.2 / LMB v0.9.1 без конфликта ядра."""
+"""Запуск сборок VODKA 0.9.2 / vodka-continued 1.1.2 / LMB v0.9.1 с проверкой старта и логом."""
 
 from __future__ import annotations
 
 import json
 import os
 import subprocess
+import time
+from datetime import datetime
 from pathlib import Path
 
+from app_paths import get_data_dir
 from config_io import parse_ini
 from detect_fork import ForkInfo
 
-_DETACHED_FLAGS = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+_SPAWN_FLAGS = 0x00000200  # CREATE_NEW_PROCESS_GROUP (без DETACHED_PROCESS, чтобы не ломать запуск)
+
+
+def get_launch_log_path() -> Path:
+    return get_data_dir() / "last_launch.log"
 
 
 def _read_lmb_language(fork: ForkInfo) -> str:
@@ -54,17 +61,64 @@ def _read_vodka_launch_info(fork: ForkInfo) -> tuple[Path | None, str]:
     return (game_exe if game_exe.exists() else None), console
 
 
-def _spawn_detached(cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> None:
-    subprocess.Popen(
-        cmd,
-        cwd=str(cwd),
-        env=env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        creationflags=_DETACHED_FLAGS if os.name == "nt" else 0,
-        close_fds=True,
-    )
+def _read_log_tail(log_path: Path, max_chars: int = 500) -> str:
+    try:
+        text = log_path.read_text(encoding="utf-8", errors="replace").strip()
+        if len(text) > max_chars:
+            text = "…" + text[-max_chars:]
+        return text
+    except Exception:
+        return ""
+
+
+def _spawn_and_verify(
+    cmd: list[str],
+    cwd: Path,
+    fork_id: str,
+    env: dict[str, str] | None = None,
+    check_exit: bool = True,
+) -> tuple[bool, str]:
+    """Запустить процесс с записью вывода в last_launch.log и короткой проверкой старта."""
+    log_path = get_launch_log_path()
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        larp_env = {k: v for k, v in (env or {}).items() if k.startswith("LARP_")}
+        header = (
+            f"[{datetime.now().isoformat(timespec='seconds')}] fork={fork_id}\n"
+            f"cwd={cwd}\n"
+            f"cmd={cmd}\n"
+            f"env={larp_env}\n"
+            f"---\n"
+        )
+        log_file = log_path.open("w", encoding="utf-8", errors="replace")
+        log_file.write(header)
+        log_file.flush()
+    except Exception:
+        log_file = None
+
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=str(cwd),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=log_file if log_file is not None else subprocess.DEVNULL,
+            stderr=subprocess.STDOUT if log_file is not None else subprocess.DEVNULL,
+            creationflags=_SPAWN_FLAGS if os.name == "nt" else 0,
+        )
+    finally:
+        if log_file is not None:
+            log_file.close()
+
+    if check_exit:
+        time.sleep(0.8)
+        code = proc.poll()
+        if code is not None and code != 0:
+            tail = _read_log_tail(log_path)
+            details = f"\n\n{tail}" if tail else ""
+            return False, f"Процесс завершился с кодом {code}.{details}\n\nЛог: {log_path}"
+
+    return True, "Запущено."
 
 
 def launch_fork(fork: ForkInfo, open_native_launcher: bool = False) -> tuple[bool, str]:
@@ -79,8 +133,8 @@ def launch_fork(fork: ForkInfo, open_native_launcher: bool = False) -> tuple[boo
                 launcher_exe = root / "larp-launcher.exe"
                 if not launcher_exe.exists():
                     return False, "Не найден larp-launcher.exe"
-                _spawn_detached([str(launcher_exe)], root)
-                return True, "Запущен лаунчер LMB."
+                ok, err = _spawn_and_verify([str(launcher_exe)], root, fork.fork_id, check_exit=False)
+                return (True, "Запущен лаунчер LMB.") if ok else (False, err)
 
             larp_exe = root / "larp.exe"
             if not larp_exe.exists():
@@ -101,8 +155,8 @@ def launch_fork(fork: ForkInfo, open_native_launcher: bool = False) -> tuple[boo
             env["LARP_XESS_PATH"] = str(root / "bin" / "xess")
             env["LARP_LANGUAGE"] = _read_lmb_language(fork)
 
-            _spawn_detached([str(larp_exe)], root, env=env)
-            return True, "Запущен LMB v0.9.1."
+            ok, err = _spawn_and_verify([str(larp_exe)], root, fork.fork_id, env=env)
+            return (True, "Запущен LMB v0.9.1.") if ok else (False, err)
 
         # VODKA 0.9.2 или vodka-continued 1.1.2
         is_vc = fork.fork_id == "vc_112"
@@ -115,19 +169,18 @@ def launch_fork(fork: ForkInfo, open_native_launcher: bool = False) -> tuple[boo
         if open_native_launcher:
             if not native_launcher.exists():
                 return False, f"Не найден {native_launcher.name}"
-            _spawn_detached([str(native_launcher)], root)
-            return True, f"Запущен {native_launcher.name}."
+            ok, err = _spawn_and_verify([str(native_launcher)], root, fork.fork_id, check_exit=False)
+            return (True, f"Запущен {native_launcher.name}.") if ok else (False, err)
 
         if not core_exe.exists():
             return False, f"Не найден {core_exe.name}"
 
         game_exe, console = _read_vodka_launch_info(fork)
         if not game_exe:
-            # Безопасный фолбэк — открыть родной лаунчер с синхронизированным ядром
             if native_launcher.exists():
-                _spawn_detached([str(native_launcher)], root)
-                return True, f"Путь к игре не найден; открыт {native_launcher.name}."
-            return False, "Не найден game_scarlett_master.exe."
+                ok, err = _spawn_and_verify([str(native_launcher)], root, fork.fork_id, check_exit=False)
+                return (True, f"Путь к игре не найден; открыт {native_launcher.name}.") if ok else (False, err)
+            return False, "Не найден game_scarlett_master.exe (укажи папку игры в родном лаунчере)."
 
         env = os.environ.copy()
         dlss_dir = root / "dlss"
@@ -135,7 +188,7 @@ def launch_fork(fork: ForkInfo, open_native_launcher: bool = False) -> tuple[boo
             env["LARP_DLSS_PATH"] = str(dlss_dir)
 
         cmd = [str(core_exe), str(game_exe), "--console", console]
-        _spawn_detached(cmd, root, env=env)
-        return True, f"Запущен {fork.display_name}."
+        ok, err = _spawn_and_verify(cmd, root, fork.fork_id, env=env)
+        return (True, f"Запущен {fork.display_name}.") if ok else (False, err)
     except Exception as exc:
         return False, f"Ошибка запуска: {exc}"
