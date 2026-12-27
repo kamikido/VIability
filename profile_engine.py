@@ -3,7 +3,7 @@
 Сочетает оценку железа (GPU / CPU / VRAM / RAM / разрешение) и калибровку
 по открытой базе PortWatch VI Lab. Шкала крутит только чистую графику —
 апскейлер (upscaler / upscaler_mode) и генератор кадров (frame_generator)
-не навязываются, frame_generation ставится в off, frame_rate в unlimited.
+не навязываются, frame_generation ставится в off, frame_rate в 120.
 """
 
 from __future__ import annotations
@@ -197,7 +197,7 @@ class RecommendationResult:
     base_step: int
     assessment: HardwareAssessment
     calibration: CommunityCalibration
-    recommended_frame_rate: str = "unlimited"
+    recommended_frame_rate: str = "120"
 
 
 def step_name(step_index: int) -> str:
@@ -219,8 +219,8 @@ def resolve_recommended_frame_rate(
     assessment: HardwareAssessment,
     calibration: CommunityCalibration,
 ) -> str:
-    """Без искусственного ограничителя: профиль подбирается под стабильные ~30 FPS (1% low >= 24)."""
-    return "unlimited"
+    """Без искусственного лока 30: в VODKA 0.9.2/1.1.2 валидный максимум — 120."""
+    return "120"
 
 
 def recommend_profile(
@@ -374,7 +374,7 @@ def generate_profile(
     """Сгенерировать целевой профиль чистой графики под шаг, форк и железо.
 
     upscaler, upscaler_mode и frame_generator в авто-профилях не трогаются;
-    frame_generation всегда off, frame_rate по умолчанию unlimited.
+    frame_generation всегда off, frame_rate по умолчанию 120.
     Мягкие оверрайды (CPU / VRAM / RAM / RT для AMD и Intel) применяются
     только на шагах <= recommended_index.
     """
@@ -392,7 +392,7 @@ def generate_profile(
     full_reflections = _FULL_REFL_LADDER[idx]
     texture_detail = _TEX_DETAIL_LADDER[idx]
     untested = _build_untested_vodka(idx)
-    target_fps = frame_rate_override if frame_rate_override else "unlimited"
+    target_fps = frame_rate_override if frame_rate_override else "120"
 
     # Мягкие оверрайды только на шагах <= recommended_index
     apply_soft = recommended_index is not None and idx <= recommended_index

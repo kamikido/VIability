@@ -57,7 +57,7 @@ class TestProfileEngine(unittest.TestCase):
             self.assertNotIn("upscaler_mode", pic)
             self.assertNotIn("frame_generator", pic)
             self.assertEqual(pic["frame_generation"], "off")
-            self.assertEqual(pic["frame_rate"], "unlimited")
+            self.assertEqual(pic["frame_rate"], "120")
             self.assertIn("texture_detail", pic)
             self.assertIn("texture_quality", untested)
             self.assertIn("weatherFix", launch)
@@ -132,7 +132,7 @@ class TestProfileEngine(unittest.TestCase):
         self.assertNotIn("upscaler", pic)
         self.assertNotIn("upscaler_mode", pic)
         self.assertEqual(pic["frame_generation"], "off")
-        self.assertEqual(pic["frame_rate"], "unlimited")
+        self.assertEqual(pic["frame_rate"], "120")
         self.assertEqual(pic["ray_reconstruction"], "on")
         self.assertEqual(pic["crowd_density"], "100%")
 
@@ -186,7 +186,7 @@ class TestProfileEngine(unittest.TestCase):
             screen_height=1080,
         )
         rec_top = profile_engine.recommend_profile(sys_1080_top, fork_id="vc_112", stats_data={}, allow_network=False)
-        self.assertEqual(rec_top.recommended_frame_rate, "unlimited")
+        self.assertEqual(rec_top.recommended_frame_rate, "120")
         self.assertEqual(rec_top.step_index, 24)
 
         sys_mid = detect_system.SystemInfo(
@@ -199,7 +199,7 @@ class TestProfileEngine(unittest.TestCase):
             screen_height=1080,
         )
         rec_mid = profile_engine.recommend_profile(sys_mid, fork_id="vc_112", stats_data={}, allow_network=False)
-        self.assertEqual(rec_mid.recommended_frame_rate, "unlimited")
+        self.assertEqual(rec_mid.recommended_frame_rate, "120")
         self.assertIn(rec_mid.step_index, range(13, 17))
 
 
@@ -461,7 +461,7 @@ class TestConfigIO(unittest.TestCase):
             self.assertIn("upscaler = fsr", ini_text)
             self.assertIn("upscaler_mode = balanced", ini_text)
             self.assertIn("frame_generation = off", ini_text)
-            self.assertIn("frame_rate = unlimited", ini_text)
+            self.assertIn("frame_rate = 120", ini_text)
 
     def test_lmb_preserves_comments_appends_missing_and_applies_overrides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
