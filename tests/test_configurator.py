@@ -630,6 +630,20 @@ class TestDetectFork(unittest.TestCase):
                 self.assertEqual([f.fork_id for f in expanded], ["vodka_092", "vc_112"])
 
 
+class TestLauncher(unittest.TestCase):
+    def test_build_vodka_command_and_console_clamp(self) -> None:
+        core = Path("F:/Games/VODKA/vodka.exe")
+        game = Path("F:/Games/VODKA/Game/game_scarlett_master.exe")
+        self.assertEqual(
+            launcher.build_vodka_command(core, game, "series-s"),
+            [str(core), "run", "--execute", "--console", "series-s", str(game)],
+        )
+        self.assertEqual(
+            launcher.build_vodka_command(core, game, "ps5-pro"),
+            [str(core), "run", "--execute", "--console", "series-x", str(game)],
+        )
+
+
 class TestAppWorkflows(unittest.TestCase):
     def test_full_ui_flow_isolated(self) -> None:
         import app as app_mod

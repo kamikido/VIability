@@ -43,22 +43,34 @@ def _sync_vodka_launcher_exe(fork: ForkInfo, exe_path: Path) -> None:
         pass
 
 
-def _read_vodka_launch_info(fork: ForkInfo) -> tuple[Path | None, str]:
-    """Вернуть (game_exe, console) из launcher-config.json."""
+def _read_vodka_launch_info(fork: ForkInfo) -> tuple[Path | None, Path, Path, Path, str]:
+    """Вернуть (game_exe, game_dir, data_dir, cache_dir, console) из launcher-config.json."""
     lc_path = fork.launcher_config_json
     game_dir = fork.root_dir / "Game"
+    data_dir = fork.root_dir / "data"
+    cache_dir = fork.root_dir / "cache"
     console = "series-s"
     if lc_path and lc_path.exists():
         try:
             lc = json.loads(lc_path.read_text(encoding="utf-8"))
-            gd = lc.get("paths", {}).get("gameDir")
-            if gd:
-                game_dir = Path(gd)
+            paths = lc.get("paths", {})
+            if paths.get("gameDir"):
+                game_dir = Path(paths["gameDir"])
+            if paths.get("dataDir"):
+                data_dir = Path(paths["dataDir"])
+            if paths.get("cacheDir"):
+                cache_dir = Path(paths["cacheDir"])
             console = str(lc.get("launch", {}).get("console", console))
         except Exception:
             pass
     game_exe = game_dir / "game_scarlett_master.exe"
-    return (game_exe if game_exe.exists() else None), console
+    return (game_exe if game_exe.exists() else None), game_dir, data_dir, cache_dir, console
+
+
+def build_vodka_command(core_exe: Path, game_exe: Path, console: str) -> list[str]:
+    """Сформировать корректную команду `vodka run --execute --console <series-s|series-x> <exe>`."""
+    safe_console = console if console in ("series-s", "series-x") else "series-x"
+    return [str(core_exe), "run", "--execute", "--console", safe_console, str(game_exe)]
 
 
 def _read_log_tail(log_path: Path, max_chars: int = 500) -> str:
@@ -175,7 +187,7 @@ def launch_fork(fork: ForkInfo, open_native_launcher: bool = False) -> tuple[boo
         if not core_exe.exists():
             return False, f"Не найден {core_exe.name}"
 
-        game_exe, console = _read_vodka_launch_info(fork)
+        game_exe, game_dir, data_dir, cache_dir, console = _read_vodka_launch_info(fork)
         if not game_exe:
             if native_launcher.exists():
                 ok, err = _spawn_and_verify([str(native_launcher)], root, fork.fork_id, check_exit=False)
@@ -183,11 +195,14 @@ def launch_fork(fork: ForkInfo, open_native_launcher: bool = False) -> tuple[boo
             return False, "Не найден game_scarlett_master.exe (укажи папку игры в родном лаунчере)."
 
         env = os.environ.copy()
+        env["LARP_GAME_DIR"] = str(game_dir)
+        env["LARP_DATA_DIR"] = str(data_dir)
+        env["LARP_CACHE_DIR"] = str(cache_dir)
         dlss_dir = root / "dlss"
         if dlss_dir.exists():
             env["LARP_DLSS_PATH"] = str(dlss_dir)
 
-        cmd = [str(core_exe), str(game_exe), "--console", console]
+        cmd = build_vodka_command(core_exe, game_exe, console)
         ok, err = _spawn_and_verify(cmd, root, fork.fork_id, env=env)
         return (True, f"Запущен {fork.display_name}.") if ok else (False, err)
     except Exception as exc:
