@@ -22,7 +22,7 @@ from detect_system import SystemInfo
 TIERS_FILENAME = "hardware_tiers.json"
 TIERS_CACHE_FILENAME = "hardware_tiers_cache.json"
 TIERS_META_FILENAME = "hardware_tiers_meta.json"
-DEFAULT_STEP_COUNT = 21  # 0..20
+DEFAULT_STEP_COUNT = 25  # 0..24
 
 _TIERS_MEM_CACHE: dict[str, Any] | None = None
 
@@ -43,7 +43,7 @@ class HardwareAssessment:
     bottleneck: str  # gpu | cpu | vram | balanced
     vram_limited: bool
     ram_limited: bool
-    base_step: int  # 0..20
+    base_step: int  # 0..24
 
 
 def _bundled_tiers_path() -> Path:
@@ -393,7 +393,7 @@ def tier_from_score(score: float, tiers: dict[str, Any] | None = None) -> str:
 
 
 def score_to_step(overall_score: float, max_step: int = DEFAULT_STEP_COUNT - 1) -> int:
-    """Отобразить итоговый балл 0..100 на шаг ползунка 0..20."""
+    """Отобразить итоговый балл 0..100 на шаг ползунка 0..24."""
     step = int(round((overall_score - 6.0) / 86.0 * max_step))
     return max(0, min(max_step, step))
 

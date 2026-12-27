@@ -113,7 +113,7 @@ def fmt_val(v: str) -> str:
 
 
 class CleanSlider(tk.Canvas):
-    """Минималистичный ползунок на 21 точку (0..20) с зелёным маркером ▲ Рекомендовано."""
+    """Минималистичный ползунок на 25 точек (0..24) с зелёным маркером ▲ Рекомендовано."""
 
     def __init__(self, master: tk.Widget, count: int, on_change):
         super().__init__(master, height=62, bg=SURFACE, highlightthickness=0, cursor="hand2")
@@ -864,7 +864,7 @@ class NvidiaStyleApp(tk.Tk):
         info_box = tk.Frame(hdr, bg=BG)
         info_box.pack(side="left")
         tk.Label(info_box, text="VIability", fg=TEXT, bg=BG, font=("Segoe UI", 12, "bold")).pack(anchor="w")
-        tk.Label(info_box, text="Версия 0.1.0", fg=MUTED, bg=BG, font=("Segoe UI", 9)).pack(anchor="w")
+        tk.Label(info_box, text="Версия 0.2.0", fg=MUTED, bg=BG, font=("Segoe UI", 9)).pack(anchor="w")
         tk.Label(
             info_box,
             text="Открытый локальный инструмент на стандартной библиотеке Python (tkinter).",

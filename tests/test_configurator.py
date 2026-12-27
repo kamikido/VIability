@@ -47,24 +47,46 @@ def _make_amd_sys(vram_gb: float = 16.0) -> detect_system.SystemInfo:
 
 
 class TestProfileEngine(unittest.TestCase):
-    def test_all_nine_steps_and_weather_fix(self) -> None:
+    def test_all_twenty_five_steps_and_weather_fix(self) -> None:
         fk = detect_fork.ForkInfo(fork_id="vc_112", display_name="vc", root_dir=Path("C:/dummy"))
         sys_info = _make_nvidia_sys()
+        self.assertEqual(profile_engine.STEP_COUNT, 25)
         for step in range(profile_engine.STEP_COUNT):
-            pic, untested, launch = profile_engine.generate_profile(step, fk, sys_info)
-            self.assertIn("upscaler", pic)
+            pic, untested, launch = profile_engine.generate_profile(step, fk, sys_info, current_upscaler="dlss")
+            self.assertNotIn("upscaler", pic)
+            self.assertNotIn("upscaler_mode", pic)
+            self.assertNotIn("frame_generator", pic)
+            self.assertEqual(pic["frame_generation"], "off")
+            self.assertEqual(pic["frame_rate"], "unlimited")
+            self.assertIn("texture_detail", pic)
             self.assertIn("texture_quality", untested)
             self.assertIn("weatherFix", launch)
             self.assertNotIn("rainFix", launch)
-            self.assertEqual(pic["upscaler"], "dlss")
 
-    def test_amd_uses_fsr(self) -> None:
+    def test_potato_mode_step_0(self) -> None:
         fk = detect_fork.ForkInfo(fork_id="vodka_092", display_name="vodka", root_dir=Path("C:/dummy"))
-        pic, _untested, _launch = profile_engine.generate_profile(4, fk, _make_amd_sys())
-        self.assertEqual(pic["upscaler"], "fsr")
-        self.assertEqual(pic["frame_generator"], "fsr")
-        self.assertEqual(pic["reflex"], "off")
-        self.assertEqual(pic["ray_reconstruction"], "off")
+        pic, untested, _launch = profile_engine.generate_profile(0, fk, _make_nvidia_sys())
+        self.assertEqual(pic["crowd_density"], "0%")
+        self.assertEqual(pic["traffic_density"], "0%")
+        self.assertEqual(pic["draw_scale"], "70%")
+        self.assertEqual(pic["texture_detail"], "2 levels down")
+        self.assertEqual(pic["full_reflections"], "off")
+        self.assertEqual(untested["rt_directional_shadows"], "off")
+
+    def test_amd_and_rr_rules(self) -> None:
+        fk = detect_fork.ForkInfo(fork_id="vodka_092", display_name="vodka", root_dir=Path("C:/dummy"))
+        pic_amd, _u, _l = profile_engine.generate_profile(24, fk, _make_amd_sys(), current_upscaler="dlss")
+        self.assertNotIn("upscaler", pic_amd)
+        self.assertNotIn("frame_generator", pic_amd)
+        self.assertEqual(pic_amd["reflex"], "off")
+        self.assertEqual(pic_amd["ray_reconstruction"], "off")
+
+        # На NVIDIA RR включается с шага 20+ только если у игрока выбран DLSS
+        nv_sys = _make_nvidia_sys()
+        pic_nv_dlss, _u2, _l2 = profile_engine.generate_profile(20, fk, nv_sys, current_upscaler="dlss")
+        self.assertEqual(pic_nv_dlss["ray_reconstruction"], "on")
+        pic_nv_off, _u3, _l3 = profile_engine.generate_profile(24, fk, nv_sys, current_upscaler="off")
+        self.assertEqual(pic_nv_off["ray_reconstruction"], "off")
 
     def test_soft_vs_hard_overrides(self) -> None:
         fk = detect_fork.ForkInfo(fork_id="vodka_092", display_name="vodka", root_dir=Path("C:/dummy"))
@@ -78,23 +100,22 @@ class TestProfileEngine(unittest.TestCase):
             screen_height=1080,
         )
         # На шаге <= recommended_index мягкий оверрайд режет толпу и ставит series-s
-        pic_capped, _u1, launch_capped = profile_engine.generate_profile(16, fk, weak_cpu_sys, recommended_index=16)
+        pic_capped, _u1, launch_capped = profile_engine.generate_profile(19, fk, weak_cpu_sys, recommended_index=19)
         self.assertEqual(pic_capped["crowd_density"], "50%")
         self.assertEqual(launch_capped["console"], "series-s")
 
         # При ручном сдвиге вправо (> recommended_index) пользователь свободно получает 100%
-        pic_free, _u2, launch_free = profile_engine.generate_profile(19, fk, weak_cpu_sys, recommended_index=16)
+        pic_free, _u2, launch_free = profile_engine.generate_profile(23, fk, weak_cpu_sys, recommended_index=19)
         self.assertEqual(pic_free["crowd_density"], "100%")
         self.assertEqual(launch_free["console"], "ps5-pro")
 
-        # Жёсткие правила совместимости работают всегда (AMD не получает DLSS/RR даже выше рекомендации)
+        # Жёсткие правила совместимости работают всегда (AMD не получает RR даже выше рекомендации)
         amd_sys = _make_amd_sys()
-        pic_amd, _u3, _l3 = profile_engine.generate_profile(20, fk, amd_sys, recommended_index=10)
-        self.assertEqual(pic_amd["upscaler"], "fsr")
-        self.assertEqual(pic_amd["frame_generator"], "fsr")
+        pic_amd, _u3, _l3 = profile_engine.generate_profile(24, fk, amd_sys, recommended_index=10, current_upscaler="dlss")
+        self.assertEqual(pic_amd["reflex"], "off")
         self.assertEqual(pic_amd["ray_reconstruction"], "off")
 
-    def test_step_20_absolute_ultra_and_engine_guards(self) -> None:
+    def test_step_24_absolute_ultra_and_engine_guards(self) -> None:
         fk_vc = detect_fork.ForkInfo(fork_id="vc_112", display_name="vc", root_dir=Path("C:/dummy"))
         fk_lmb = detect_fork.ForkInfo(fork_id="lmb_091", display_name="lmb", root_dir=Path("C:/dummy"))
         top_sys = detect_system.SystemInfo(
@@ -106,9 +127,12 @@ class TestProfileEngine(unittest.TestCase):
             screen_width=2560,
             screen_height=1440,
         )
-        pic, untested, launch = profile_engine.generate_profile(20, fk_vc, top_sys)
+        pic, untested, launch = profile_engine.generate_profile(24, fk_vc, top_sys, current_upscaler="dlss")
         self.assertEqual(launch["console"], "ps5-pro")
-        self.assertEqual(pic["upscaler_mode"], "native")
+        self.assertNotIn("upscaler", pic)
+        self.assertNotIn("upscaler_mode", pic)
+        self.assertEqual(pic["frame_generation"], "off")
+        self.assertEqual(pic["frame_rate"], "unlimited")
         self.assertEqual(pic["ray_reconstruction"], "on")
         self.assertEqual(pic["crowd_density"], "100%")
 
@@ -139,33 +163,19 @@ class TestProfileEngine(unittest.TestCase):
             "bvh_quality",
         )
         for key in ultra_keys:
-            self.assertEqual(untested[key], "ultra", f"{key} должен быть ultra на шаге 20")
+            self.assertEqual(untested[key], "ultra", f"{key} должен быть ultra на шаге 24")
 
         # Ловушки движка защищены даже на абсолютном максимуме
         self.assertEqual(untested["shadow_alpha_shadow_quality"], "high")
         self.assertEqual(untested["tree_tessellation_enabled"], "off")
 
-        _lp, _lu, lmb_launch = profile_engine.generate_profile(20, fk_lmb, top_sys)
+        lmb_pic, _lu, lmb_launch = profile_engine.generate_profile(24, fk_lmb, top_sys, current_upscaler="dlss")
+        self.assertNotIn("upscaler", lmb_pic)
+        self.assertNotIn("upscaler_mode", lmb_pic)
         self.assertEqual(lmb_launch["volumetrics_quality"], "ultra")
         self.assertFalse(lmb_launch["tree_tessellation"])
 
-    def test_smart_4k_upscaling_and_adaptive_60_fps(self) -> None:
-        fk = detect_fork.ForkInfo(fork_id="vc_112", display_name="vc", root_dir=Path("C:/dummy"))
-        sys_4k = detect_system.SystemInfo(
-            gpu_name="NVIDIA GeForce RTX 5090",
-            gpu_vendor="nvidia",
-            vram_gb=32.0,
-            cpu_name="AMD Ryzen 9 9900X3D",
-            ram_gb=64.0,
-            screen_width=3840,
-            screen_height=2160,
-        )
-        pic_4k, _u, _l = profile_engine.generate_profile(15, fk, sys_4k, recommended_index=15)
-        self.assertEqual(pic_4k["upscaler_mode"], "ultra quality")
-        pic_4k_free, _u2, _l2 = profile_engine.generate_profile(20, fk, sys_4k, recommended_index=15)
-        self.assertEqual(pic_4k_free["upscaler_mode"], "native")
-
-        # 5090 + 9950X3D @ 1080p получает 60 FPS (при высоком overall_score)
+    def test_unlimited_frame_rate_and_top_step(self) -> None:
         sys_1080_top = detect_system.SystemInfo(
             gpu_name="NVIDIA GeForce RTX 5090",
             gpu_vendor="nvidia",
@@ -176,10 +186,9 @@ class TestProfileEngine(unittest.TestCase):
             screen_height=1080,
         )
         rec_top = profile_engine.recommend_profile(sys_1080_top, fork_id="vc_112", stats_data={}, allow_network=False)
-        self.assertEqual(rec_top.recommended_frame_rate, "60")
-        self.assertEqual(rec_top.step_index, 20)
+        self.assertEqual(rec_top.recommended_frame_rate, "unlimited")
+        self.assertEqual(rec_top.step_index, 24)
 
-        # Обычная средне-бюджетная сборка остаётся на стабильных 30 FPS
         sys_mid = detect_system.SystemInfo(
             gpu_name="NVIDIA GeForce RTX 5060 Ti",
             gpu_vendor="nvidia",
@@ -190,12 +199,13 @@ class TestProfileEngine(unittest.TestCase):
             screen_height=1080,
         )
         rec_mid = profile_engine.recommend_profile(sys_mid, fork_id="vc_112", stats_data={}, allow_network=False)
-        self.assertEqual(rec_mid.recommended_frame_rate, "30")
+        self.assertEqual(rec_mid.recommended_frame_rate, "unlimited")
+        self.assertIn(rec_mid.step_index, range(13, 17))
 
 
 class TestHardwareScoring(unittest.TestCase):
     def test_calibration_builds(self) -> None:
-        # RTX 5060 Ti 16GB + Ryzen 7 5700X + 32GB + 1080p -> 11..14
+        # RTX 5060 Ti 16GB + Ryzen 7 5700X + 32GB + 1080p -> 13..17
         s_5060ti = detect_system.SystemInfo(
             gpu_name="NVIDIA GeForce RTX 5060 Ti",
             gpu_vendor="nvidia",
@@ -208,9 +218,9 @@ class TestHardwareScoring(unittest.TestCase):
         a_5060ti = hardware_scoring.evaluate_hardware(s_5060ti)
         self.assertFalse(a_5060ti.gpu_estimated)
         self.assertFalse(a_5060ti.cpu_estimated)
-        self.assertIn(a_5060ti.base_step, range(11, 15))
+        self.assertIn(a_5060ti.base_step, range(13, 18))
 
-        # RTX 4090 24GB + Ryzen 7 7800X3D + 32GB + 1440p -> 16..20
+        # RTX 4090 24GB + Ryzen 7 7800X3D + 32GB + 1440p -> 19..24
         s_4090 = detect_system.SystemInfo(
             gpu_name="NVIDIA GeForce RTX 4090",
             gpu_vendor="nvidia",
@@ -221,7 +231,7 @@ class TestHardwareScoring(unittest.TestCase):
             screen_height=1440,
         )
         a_4090 = hardware_scoring.evaluate_hardware(s_4090)
-        self.assertIn(a_4090.base_step, range(16, 21))
+        self.assertIn(a_4090.base_step, range(19, 25))
 
         # Ryzen 9 9900X3D есть в справочнике (est=False)
         s_9900x3d, est_9900x3d = hardware_scoring.score_cpu("AMD Ryzen 9 9900X3D")
@@ -393,7 +403,9 @@ class TestConfigIO(unittest.TestCase):
             self.assertEqual(self._count_diffs(fk, 5, sys_info), 0)
 
             ini_text = settings.read_text(encoding="utf-8")
-            # Чужой ключ сохранён, а неизвестные [untested] не дописаны вслепую
+            # Апскейлер пользователя не трогается, чужой ключ сохранён, неизвестные [untested] не дописаны
+            self.assertIn("upscaler = off", ini_text)
+            self.assertIn("upscaler_mode = balanced", ini_text)
             self.assertIn("custom_user_key = keep_me", ini_text)
             self.assertNotIn("[untested]", ini_text)
             self.assertNotIn("frame_generation", ini_text)
@@ -423,6 +435,33 @@ class TestConfigIO(unittest.TestCase):
             ok_c, _msg_c = config_io.clear_backups(fk)
             self.assertTrue(ok_c)
             self.assertFalse(bdir.exists())
+
+    def test_preserves_user_upscaler_on_apply(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            settings = root / "data" / "7952987A" / "settings.ini"
+            settings.parent.mkdir(parents=True)
+            settings.write_text(
+                "[picture]\n"
+                "upscaler = fsr\n"
+                "upscaler_mode = balanced\n"
+                "frame_generation = 2x\n"
+                "frame_rate = 30\n",
+                encoding="utf-8",
+            )
+            fk = detect_fork.ForkInfo(
+                fork_id="vc_112",
+                display_name="vodka-continued 1.1.2",
+                root_dir=root,
+                settings_ini=settings,
+            )
+            ok, _msg = config_io.apply_profile(fk, 14, _make_nvidia_sys())
+            self.assertTrue(ok)
+            ini_text = settings.read_text(encoding="utf-8")
+            self.assertIn("upscaler = fsr", ini_text)
+            self.assertIn("upscaler_mode = balanced", ini_text)
+            self.assertIn("frame_generation = off", ini_text)
+            self.assertIn("frame_rate = unlimited", ini_text)
 
     def test_lmb_preserves_comments_appends_missing_and_applies_overrides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -462,14 +501,14 @@ class TestConfigIO(unittest.TestCase):
             ini_text = settings.read_text(encoding="utf-8")
             self.assertIn("; Комментарий должен сохраниться", ini_text)
             self.assertIn("language = en", ini_text)
-            self.assertIn("upscaler = dlss", ini_text)
+            self.assertIn("upscaler = off", ini_text)
             # Явный ручной override дописывается, а остальные [untested] не лезут вслепую
             self.assertIn("[untested]", ini_text)
             self.assertIn("reflection_quality = ultra", ini_text)
             self.assertNotIn("hair_gpu_memory_budget", ini_text)
 
             toml_data = config_io.parse_lmb_toml(toml)
-            self.assertEqual(toml_data["graphics"]["upscaler"], "dlss")
+            self.assertEqual(toml_data["graphics"]["upscaler"], "off")
             self.assertEqual(toml_data["graphics"]["reflection_quality"], "ultra")
             self.assertNotIn("raw_block", toml_data)
 
@@ -661,7 +700,7 @@ class TestAppWorkflows(unittest.TestCase):
             (vodka_dir / "vodka.exe").write_text("", encoding="utf-8")
             (vodka_dir / "vodka-continued.exe").write_text("", encoding="utf-8")
             (vodka_dir / "data" / "7952987A" / "settings.ini").write_text(
-                "[picture]\nupscaler = off\n", encoding="utf-8"
+                "[picture]\nupscaler = off\nframe_generation = 2x\nframe_rate = 30\n", encoding="utf-8"
             )
             lc_path = appdata / "app.skuza.vodka" / "launcher-config.json"
             lc_path.parent.mkdir(parents=True)

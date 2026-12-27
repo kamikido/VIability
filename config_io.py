@@ -237,12 +237,14 @@ def build_target_settings(
     """
     overrides = manual_overrides or {}
     cur_pic, cur_untested, cur_launch = current_state if current_state is not None else read_current_state(fork)
+    cur_upscaler = cur_pic.get("upscaler", "")
     raw_pic, raw_untested, raw_launch = generate_profile(
         step_index,
         fork,
         sys_info,
         recommended_index=recommended_index,
         frame_rate_override=frame_rate_override,
+        current_upscaler=cur_upscaler,
     )
     raw_launch_str: dict[str, str] = {k: _bool_to_str(v) for k, v in raw_launch.items()}
 

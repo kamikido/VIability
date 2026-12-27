@@ -295,9 +295,9 @@ def _compute_calibration(
     level_weight = _LEVEL_WEIGHTS.get(match_level, 0.0)
     confidence = round(count_weight * level_weight, 2)
 
-    if med_low < 17.0 or med_fps < 24.0:
+    if med_low < 18.0 or med_fps < 24.0:
         raw = -2.0
-    elif med_low < 22.0 or med_fps < 29.0:
+    elif med_low < 23.0 or med_fps < 29.0:
         raw = -1.0
     elif med_low >= 34.0 and med_fps >= 45.0:
         raw = 2.0
@@ -397,7 +397,7 @@ def adjust_recommendation(
     base_index: int,
     fork_id: str,
     sys_info: SystemInfo,
-    max_index: int = 20,
+    max_index: int = 24,
     data: dict[str, Any] | None = None,
     allow_network: bool = False,
 ) -> int:
