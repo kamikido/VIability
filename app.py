@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -184,6 +185,7 @@ class NvidiaStyleApp(tk.Tk):
         self.geometry("1140x760")
         self.minsize(960, 640)
         self.configure(bg=BG)
+        self._apply_window_icon()
 
         self.profiles = load_profiles()
         self.labels_ru: dict[str, str] = self.profiles.get("labels_ru", {})
@@ -224,6 +226,22 @@ class NvidiaStyleApp(tk.Tk):
         self._render_sidebar()
         self._switch_page("graphics")
         self._start_background_stats_refresh()
+
+    def _apply_window_icon(self) -> None:
+        base = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+        ico_path = base / "icon.ico"
+        if ico_path.exists():
+            try:
+                self.iconbitmap(default=str(ico_path))
+            except Exception:
+                pass
+        png_path = base / "icon.png"
+        if png_path.exists():
+            try:
+                self._icon_photo = tk.PhotoImage(file=str(png_path))
+                self.iconphoto(True, self._icon_photo)
+            except Exception:
+                pass
 
     def _start_background_stats_refresh(self) -> None:
         """Тихо обновить открытую базу с учётом 72-часового TTL, не блокируя UI."""
