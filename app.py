@@ -1230,10 +1230,10 @@ class NvidiaStyleApp(tk.Tk):
             side="left"
         )
         if show_preview:
-            p_title = "Пользовательское" if self.manual_overrides else step_name(self.selected_index)
+            p_title = "Предпросмотр (Пользовательское)" if is_custom else "Предпросмотр"
             tk.Label(
                 hdr,
-                text=f"Предпросмотр ({p_title})",
+                text=p_title,
                 fg=TEXT,
                 bg=SURFACE,
                 font=("Segoe UI", 9, "bold"),
