@@ -33,15 +33,15 @@ STEP_NAMES = [
     "Баланс (SS)",                  # 11
     "Уверенный баланс (SS)",        # 12
     "Баланс качества (SS)",         # 13
-    "Высокий баланс (SS эталон)",   # 14
-    "Высокое качество (SS)",        # 15
-    "Переход на Series X",          # 16
-    "Высокое RT (Med)",             # 17
-    "Ультра-тени",                  # 18
-    "Ультра-детали и вода",         # 19
-    "Ультра-свет и отражения",      # 20
-    "Экстрим-мир",                  # 21
-    "Экстрим RT (High)",            # 22
+    "Высокий баланс (SS)",          # 14
+    "Высокие детали (SS)",          # 15
+    "Ультра-мир (SS)",              # 16
+    "Ультра-толпа (SS)",            # 17
+    "Ультра + RT Med (SS эталон)",  # 18
+    "Ультра + RR (SS)",             # 19
+    "Макс. Series S",               # 20
+    "Переход на Series X",          # 21
+    "Экстрим RT (High, SX)",        # 22
     "Макс. качество (PS5 Pro)",     # 23
     "Абсолютный Ультра",            # 24
 ]
@@ -59,19 +59,19 @@ STEP_DESCS = [
     "Уверенный средний профиль с базовым освещением и водой.",
     "Оптимум Series S с полной дальностью 100%.",
     "Уверенный баланс Series S с высокими тенями и текстурами.",
-    "Уверенный баланс Series S с высокой водой и тенями.",
-    "Высокий баланс Series S с полной дальностью и дальними RT-тенями.",
-    "Эталон Series S с Ultra-текстурами персонажей и транспорта (~35 FPS DLAA на 5060 Ti).",
-    "Высокое качество Series S с Ultra-текстурами мира (чистые 30+ FPS в нативе).",
-    "Переход на Series X, плотность мира 75%, Ultra-декали, POM и SSS.",
-    "Средние RT-тени от солнца.",
-    "Ultra-тени (directional, local, soft).",
-    "Ultra-волосы, мех и базовая вода.",
-    "Ultra GI, освещение, отражения, зеркала и RR (при DLSS).",
-    "Плотность мира 100%, Ultra BVH, тесселяция и объёмный свет.",
-    "Высокие RT-тени от солнца.",
-    "Профиль PS5 Pro с Ultra-физикой и волнами воды.",
-    "Абсолютный максимум: PS5 Pro и все безопасные параметры в Ultra.",
+    "Уверенный баланс Series S с высокой водой и светом.",
+    "Высокий баланс Series S с Ultra-текстурами персонажей и авто.",
+    "Высокое качество Series S с Ultra-текстурами (~38.7 FPS DLAA на 5060 Ti).",
+    "Плотность мира 75%, Ultra-декали, POM, SSS, волосы и мех.",
+    "Все безопасные параметры мира в Ultra на Series S (~33.3 FPS DLAA на 5060 Ti).",
+    "Полная плотность мира 100% и все безопасные параметры в Ultra.",
+    "Эталон Series S: ALL Ultra + толпа 100% + RT-тени Med (~31.2 FPS DLAA на 5060 Ti).",
+    "Включается DLSS Ray Reconstruction (только NVIDIA + активный DLSS).",
+    "Максимум профиля Series S (объёмный свет Ultra, RR при DLSS).",
+    "Переход на профиль Series X (высокая нагрузка, для RTX 4090 / 5070 Ti+).",
+    "Series X с высокими RT-тенями от солнца.",
+    "Профиль PS5 Pro с полными Ultra-настройками.",
+    "Абсолютный максимум: PS5 Pro, RT-тени Ultra и все безопасные параметры в Ultra.",
 ]
 
 # Лестницы чистой графики для 25 шагов (0..24)
@@ -119,12 +119,12 @@ _DENSITY_LADDER = [
     "50%",   # 12
     "50%",   # 13
     "50%",   # 14
-    "50%",   # 15
+    "75%",   # 15
     "75%",   # 16
-    "75%",   # 17
-    "75%",   # 18
-    "75%",   # 19
-    "75%",   # 20
+    "100%",  # 17
+    "100%",  # 18
+    "100%",  # 19
+    "100%",  # 20
     "100%",  # 21
     "100%",  # 22
     "100%",  # 23
@@ -167,11 +167,11 @@ _CONSOLE_LADDER = [
     "series-s",  # 13
     "series-s",  # 14
     "series-s",  # 15
-    "series-x",  # 16
-    "series-x",  # 17
-    "series-x",  # 18
-    "series-x",  # 19
-    "series-x",  # 20
+    "series-s",  # 16
+    "series-s",  # 17
+    "series-s",  # 18
+    "series-s",  # 19
+    "series-s",  # 20
     "series-x",  # 21
     "series-x",  # 22
     "ps5-pro",   # 23
@@ -182,8 +182,8 @@ _RR_LADDER = [
     "off", "off", "off", "off", "off",
     "off", "off", "off", "off", "off",
     "off", "off", "off", "off", "off",
-    "off", "off", "off", "off", "off",  # 0..19
-    "on", "on", "on", "on", "on",       # 20..24
+    "off", "off", "off", "off",         # 0..18
+    "on", "on", "on", "on", "on", "on", # 19..24
 ]
 
 _LEVEL_RANK = {"low": 0, "medium": 1, "high": 2, "ultra": 3}
@@ -290,21 +290,21 @@ def _build_untested_vodka(idx: int) -> dict[str, str]:
     - shadow_alpha_shadow_quality не выше high (в движке ultra = половинное разрешение);
     - tree_tessellation_enabled всегда off (мерцание деревьев и просадки 1% low).
     """
-    q_tex = _level_from_step(idx, (6, 10, 15))
-    q_char_tex = _level_from_step(idx, (6, 10, 14))
-    q_veh_tex = _level_from_step(idx, (6, 10, 14))
-    q_cheap = _level_from_step(idx, (7, 11, 16))
-    q_shad = _level_from_step(idx, (8, 11, 18))
+    q_tex = _level_from_step(idx, (6, 10, 14))
+    q_char_tex = _level_from_step(idx, (6, 10, 13))
+    q_veh_tex = _level_from_step(idx, (6, 10, 13))
+    q_cheap = _level_from_step(idx, (7, 11, 15))
+    q_shad = _level_from_step(idx, (8, 11, 16))
     q_alpha_shad = _level_from_step(idx, (8, 11, 99))
-    q_hair = _level_from_step(idx, (9, 14, 19))
-    q_water_base = _level_from_step(idx, (9, 12, 19))
-    q_water_sim = _level_from_step(idx, (10, 14, 23))
-    q_light = _level_from_step(idx, (9, 13, 20))
-    q_geom = _level_from_step(idx, (10, 14, 21))
+    q_hair = _level_from_step(idx, (9, 13, 15))
+    q_water_base = _level_from_step(idx, (9, 12, 16))
+    q_water_sim = _level_from_step(idx, (10, 13, 16))
+    q_light = _level_from_step(idx, (9, 12, 16))
+    q_geom = _level_from_step(idx, (10, 13, 16))
 
     if idx <= 1:
         q_rt_dir = "off"
-    elif idx <= 16:
+    elif idx <= 17:
         q_rt_dir = "low"
     elif idx <= 21:
         q_rt_dir = "medium"
@@ -440,7 +440,7 @@ def generate_profile(
             "directional_shadow_quality": untested["directional_shadow_quality"],
             "local_shadow_quality": untested["local_shadow_quality"],
             "water_quality": untested["water_quality"],
-            "volumetrics_quality": _level_from_step(idx, (9, 13, 21)),
+            "volumetrics_quality": _level_from_step(idx, (9, 13, 20)),
             "soft_shadows": untested["shadow_soft_shadows"],
             "aniso_16": idx >= 4,
             "rain_fix": True,

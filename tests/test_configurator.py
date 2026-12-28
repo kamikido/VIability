@@ -200,7 +200,7 @@ class TestProfileEngine(unittest.TestCase):
         )
         rec_mid = profile_engine.recommend_profile(sys_mid, fork_id="vc_112", stats_data={}, allow_network=False)
         self.assertEqual(rec_mid.recommended_frame_rate, "120")
-        self.assertIn(rec_mid.step_index, range(13, 17))
+        self.assertEqual(rec_mid.step_index, 18)
 
 
 class TestHardwareScoring(unittest.TestCase):
@@ -218,7 +218,7 @@ class TestHardwareScoring(unittest.TestCase):
         a_5060ti = hardware_scoring.evaluate_hardware(s_5060ti)
         self.assertFalse(a_5060ti.gpu_estimated)
         self.assertFalse(a_5060ti.cpu_estimated)
-        self.assertIn(a_5060ti.base_step, range(13, 18))
+        self.assertIn(a_5060ti.base_step, range(17, 20))
 
         # RTX 4090 24GB + Ryzen 7 7800X3D + 32GB + 1440p -> 19..24
         s_4090 = detect_system.SystemInfo(
@@ -337,7 +337,9 @@ class TestDiagnostics(unittest.TestCase):
             self.assertEqual(primary, logs_dir)
 
             out_dir = Path(tmp) / "reports"
-            ok, zip_path, _msg, count = diagnostics.export_diagnostics_zip(fk, sys_info, rec, target_dir=out_dir)
+            fake_env = {"APPDATA": str(Path(tmp) / "appdata"), "LOCALAPPDATA": str(Path(tmp) / "localappdata")}
+            with mock.patch.dict("os.environ", fake_env):
+                ok, zip_path, _msg, count = diagnostics.export_diagnostics_zip(fk, sys_info, rec, target_dir=out_dir)
             self.assertTrue(ok)
             self.assertIsNotNone(zip_path)
             self.assertTrue(zip_path.exists())
