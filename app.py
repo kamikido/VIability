@@ -50,6 +50,7 @@ from profile_engine import (
 # Тёмная палитра NVIDIA App
 SIDEBAR_BG = "#141414"
 BG = "#111111"
+APP_VERSION = "0.2.7"
 SURFACE = "#181818"
 SURFACE_HOVER = "#232323"
 ROW_ACTIVE = "#262626"
@@ -864,7 +865,7 @@ class NvidiaStyleApp(tk.Tk):
         info_box = tk.Frame(hdr, bg=BG)
         info_box.pack(side="left")
         tk.Label(info_box, text="VIability", fg=TEXT, bg=BG, font=("Segoe UI", 12, "bold")).pack(anchor="w")
-        tk.Label(info_box, text="Версия 0.2.0", fg=MUTED, bg=BG, font=("Segoe UI", 9)).pack(anchor="w")
+        tk.Label(info_box, text=f"Версия {APP_VERSION}", fg=MUTED, bg=BG, font=("Segoe UI", 9)).pack(anchor="w")
         tk.Label(
             info_box,
             text="Открытый локальный инструмент на стандартной библиотеке Python (tkinter).",
@@ -909,7 +910,7 @@ class NvidiaStyleApp(tk.Tk):
         )
         tk.Label(
             self.sys_wrap,
-            text="VODKA 0.9.2 · vodka-continued 1.1.2 · LMB v0.9.1 (Moonshot)",
+            text="VODKA 0.9.x · vodka-continued 1.1.x · LMB v0.9.x (Moonshot)",
             fg=MUTED,
             bg=BG,
             font=("Segoe UI", 9),
