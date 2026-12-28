@@ -295,18 +295,16 @@ def _compute_calibration(
     level_weight = _LEVEL_WEIGHTS.get(match_level, 0.0)
     confidence = round(count_weight * level_weight, 2)
 
-    if med_low < 18.0 or med_fps < 24.0:
-        raw = -2.0
-    elif med_low < 23.0 or med_fps < 29.0:
+    # PortWatch используется только как мягкая поправка (±1 шаг) по общему среднему FPS,
+    # не по 1% low — методика и настройки замеров в общей базе неизвестны.
+    if med_fps < 24.0:
         raw = -1.0
-    elif med_low >= 34.0 and med_fps >= 45.0:
-        raw = 2.0
-    elif med_low >= 28.0 and med_fps >= 38.0:
+    elif med_fps >= 42.0:
         raw = 1.0
     else:
         raw = 0.0
 
-    step_delta = max(-2, min(2, int(round(raw * confidence))))
+    step_delta = max(-1, min(1, int(round(raw * confidence))))
     return CommunityCalibration(
         median_fps=med_fps,
         median_low=med_low,

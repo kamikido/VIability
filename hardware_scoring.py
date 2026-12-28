@@ -395,20 +395,15 @@ def tier_from_score(score: float, tiers: dict[str, Any] | None = None) -> str:
 def score_to_step(overall_score: float, max_step: int = DEFAULT_STEP_COUNT - 1) -> int:
     """Отобразить итоговый балл 0..100 на шаг ползунка 0..24.
 
-    Откалибровано по VIrage fast-drive (VODKA 0.9.2, 1080p DLAA native, FG off,
-    frame_rate=120) и медианам PortWatch:
-    - score 58.8 (RTX 5060 Ti 16GB + Ryzen 7 5700X) -> шаг 18 (series-s, ALL ultra,
-      crowd 100%, rt_dir medium -> 31.2 FPS avg, попадает в целевые 28–32 FPS).
-    - score 76+ -> переход на series-x (шаг 21+), score 92+ -> ps5-pro (шаг 23–24).
+    Линейная шкала, откалиброванная под цель 1% low ≈ 25–28 FPS в нативе
+    (VIrage fast-drive, VODKA 0.9.2, 1080p DLAA native, FG off, frame_rate=120):
+    - шаг 14 дал 25.1 / 23.3 FPS 1% low (38.7 avg, 1–2 хита >50ms);
+    - score 58.8 (RTX 5060 Ti 16GB + Ryzen 7 5700X) -> шаг 13 (ожидаемые 25–27 1% low);
+    - score 99.2 (RTX 5090 + Ryzen 9 9950X3D 1080p) -> шаг 24 (ps5-pro).
     """
     if max_step <= 0:
         return 0
-    knee_score = 59.0
-    knee_step = 18.0 * (max_step / 24.0)
-    if overall_score <= knee_score:
-        step = int(round((overall_score - 6.0) / (knee_score - 6.0) * knee_step))
-    else:
-        step = int(round(knee_step + (overall_score - knee_score) / (92.0 - knee_score) * (max_step - knee_step)))
+    step = int(round((overall_score - 6.0) / 95.0 * max_step))
     return max(0, min(max_step, step))
 
 

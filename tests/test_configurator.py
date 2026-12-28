@@ -200,7 +200,7 @@ class TestProfileEngine(unittest.TestCase):
         )
         rec_mid = profile_engine.recommend_profile(sys_mid, fork_id="vc_112", stats_data={}, allow_network=False)
         self.assertEqual(rec_mid.recommended_frame_rate, "120")
-        self.assertEqual(rec_mid.step_index, 18)
+        self.assertEqual(rec_mid.step_index, 13)
 
 
 class TestHardwareScoring(unittest.TestCase):
@@ -218,7 +218,7 @@ class TestHardwareScoring(unittest.TestCase):
         a_5060ti = hardware_scoring.evaluate_hardware(s_5060ti)
         self.assertFalse(a_5060ti.gpu_estimated)
         self.assertFalse(a_5060ti.cpu_estimated)
-        self.assertIn(a_5060ti.base_step, range(17, 20))
+        self.assertEqual(a_5060ti.base_step, 13)
 
         # RTX 4090 24GB + Ryzen 7 7800X3D + 32GB + 1440p -> 19..24
         s_4090 = detect_system.SystemInfo(
@@ -231,7 +231,7 @@ class TestHardwareScoring(unittest.TestCase):
             screen_height=1440,
         )
         a_4090 = hardware_scoring.evaluate_hardware(s_4090)
-        self.assertIn(a_4090.base_step, range(19, 25))
+        self.assertIn(a_4090.base_step, range(17, 22))
 
         # Ryzen 9 9900X3D есть в справочнике (est=False)
         s_9900x3d, est_9900x3d = hardware_scoring.score_cpu("AMD Ryzen 9 9900X3D")
@@ -590,7 +590,7 @@ class TestCommunityStats(unittest.TestCase):
         )
         cal_l1 = community_stats.get_community_calibration("vc_112", sys_info, data=data_l1, allow_network=False)
         self.assertEqual(cal_l1.match_level, "exact_gpu_cpu")
-        self.assertLessEqual(abs(cal_l1.step_delta), 2)
+        self.assertLessEqual(abs(cal_l1.step_delta), 1)
 
         # Уровень 3: tier_neighbors строго того же вендора (AMD RX 7800 XT не должна матчиться с NVIDIA RTX 4070)
         data_l3 = {
