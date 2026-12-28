@@ -50,7 +50,7 @@ from profile_engine import (
 # Тёмная палитра NVIDIA App
 SIDEBAR_BG = "#141414"
 BG = "#111111"
-APP_VERSION = "0.2.7"
+APP_VERSION = "0.2.8"
 SURFACE = "#181818"
 SURFACE_HOVER = "#232323"
 ROW_ACTIVE = "#262626"
@@ -1195,6 +1195,25 @@ class NvidiaStyleApp(tk.Tk):
         current_all = {**cur_untested, **cur_pic, **cur_launch}
         target_all = {**tgt_untested, **tgt_pic, **tgt_launch}
 
+        # Если пользователь вручную переопределил параметры, в левой колонке оставляем
+        # базовое (рекомендованное) значение, чтобы всегда было видно, что изменено вручную.
+        rec_all: dict[str, str] = {}
+        if self.manual_overrides:
+            rec_pic, rec_untested, rec_launch = build_target_settings(
+                fk,
+                self.rec_index,
+                self.sys_info,
+                {},
+                recommended_index=self.rec_index,
+                frame_rate_override=self.recommendation.recommended_frame_rate,
+            )
+            rec_all = {**rec_untested, **rec_pic, **rec_launch}
+
+        def _left_val(k: str) -> str:
+            if k in self.manual_overrides and k in rec_all:
+                return rec_all[k]
+            return current_all.get(k, "default")
+
         # Считаем отличия по всем ключам (не только по видимому фильтру)
         all_keys = list(target_all.keys())
         for k in current_all:
@@ -1307,7 +1326,7 @@ class NvidiaStyleApp(tk.Tk):
             for k in CORE_KEYS:
                 if k not in target_all and k not in current_all:
                     continue
-                c_raw = current_all.get(k, "default")
+                c_raw = _left_val(k)
                 t_raw = target_all.get(k, c_raw)
                 is_diff = c_raw.lower() != t_raw.lower()
                 self._render_setting_row(fk, k, self.labels_ru.get(k, k), c_raw, t_raw, is_diff, show_preview)
@@ -1327,7 +1346,7 @@ class NvidiaStyleApp(tk.Tk):
                 ).pack(side="left", fill="x", expand=True)
                 for k in matched_keys:
                     shown.add(k)
-                    c_raw = current_all.get(k, "default")
+                    c_raw = _left_val(k)
                     t_raw = target_all.get(k, c_raw)
                     is_diff = c_raw.lower() != t_raw.lower()
                     self._render_setting_row(fk, k, self.labels_ru.get(k, k), c_raw, t_raw, is_diff, show_preview)
@@ -1341,7 +1360,7 @@ class NvidiaStyleApp(tk.Tk):
                     cat_hdr, text="Прочее", fg=ACCENT, bg=CAT_BG, font=("Segoe UI", 8, "bold"), padx=6, anchor="w"
                 ).pack(side="left", fill="x", expand=True)
                 for k in other_keys:
-                    c_raw = current_all.get(k, "default")
+                    c_raw = _left_val(k)
                     t_raw = target_all.get(k, c_raw)
                     is_diff = c_raw.lower() != t_raw.lower()
                     self._render_setting_row(fk, k, self.labels_ru.get(k, k), c_raw, t_raw, is_diff, show_preview)
