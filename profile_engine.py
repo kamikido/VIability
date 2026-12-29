@@ -298,6 +298,8 @@ def _build_untested_vodka(idx: int) -> dict[str, str]:
     q_alpha_shad = _level_from_step(idx, (8, 11, 99))
     q_hair = _level_from_step(idx, (9, 13, 15))
     q_water_base = _level_from_step(idx, (9, 12, 16))
+    # Ловушка движка (#123): water_lighting_quality = low ломает отображение воды.
+    q_water_light = _level_from_step(idx, (0, 2, 16))
     q_water_sim = _level_from_step(idx, (10, 13, 16))
     q_light = _level_from_step(idx, (9, 12, 16))
     q_geom = _level_from_step(idx, (10, 13, 16))
@@ -349,7 +351,7 @@ def _build_untested_vodka(idx: int) -> dict[str, str]:
         "mirror_quality": q_light,
         "reflection_quality": q_light,
         "water_quality": q_water_base,
-        "water_lighting_quality": q_water_base,
+        "water_lighting_quality": q_water_light,
         "water_simulation_quality": q_water_sim,
         "water_surface_wave_sim_quality": q_water_sim,
         # Геометрия и движок

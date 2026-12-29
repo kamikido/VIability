@@ -60,6 +60,7 @@ class TestProfileEngine(unittest.TestCase):
             self.assertEqual(pic["frame_rate"], "120")
             self.assertIn("texture_detail", pic)
             self.assertIn("texture_quality", untested)
+            self.assertNotEqual(untested["water_lighting_quality"], "low")
             self.assertIn("weatherFix", launch)
             self.assertNotIn("rainFix", launch)
 
@@ -237,6 +238,17 @@ class TestHardwareScoring(unittest.TestCase):
         s_9900x3d, est_9900x3d = hardware_scoring.score_cpu("AMD Ryzen 9 9900X3D")
         self.assertFalse(est_9900x3d)
         self.assertGreaterEqual(s_9900x3d, 95.0)
+
+        # Intel Core i7-11700KF добавлен в справочник (est=False)
+        s_11700kf, est_11700kf = hardware_scoring.score_cpu("Intel Core i7-11700KF")
+        self.assertFalse(est_11700kf)
+        self.assertEqual(s_11700kf, 54.0)
+
+        # Intel Arc B580 консервативно оценён ниже RTX 2070 Super (по VI/AmericasLauncher #842)
+        b580_raw, _b580_rt, b580_est = hardware_scoring.score_gpu("Intel Arc B580", 12.0, "intel")
+        rtx2070s_raw, _rtx_rt, _rtx_est = hardware_scoring.score_gpu("NVIDIA GeForce RTX 2070 Super", 8.0, "nvidia")
+        self.assertFalse(b580_est)
+        self.assertLess(b580_raw, rtx2070s_raw)
 
         # RTX 4090 + Core i5-4590 -> bottleneck == cpu, заметно ниже
         s_bn = detect_system.SystemInfo(

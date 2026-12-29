@@ -50,7 +50,7 @@ from profile_engine import (
 # Тёмная палитра NVIDIA App
 SIDEBAR_BG = "#141414"
 BG = "#111111"
-APP_VERSION = "0.2.8"
+APP_VERSION = "0.2.9"
 SURFACE = "#181818"
 SURFACE_HOVER = "#232323"
 ROW_ACTIVE = "#262626"
@@ -1230,10 +1230,17 @@ class NvidiaStyleApp(tk.Tk):
         is_custom = bool(self.manual_overrides) or (self.selected_index != self.rec_index)
         show_preview = total_diffs > 0 or is_custom
 
+        fg_val = target_all.get("frame_generation", "off").lower()
+        fg_note = (
+            " · Совет: при FG игровой лимит FPS/VSync не работают — ставь лок в панели NVIDIA."
+            if fg_val not in ("", "off", "default")
+            else ""
+        )
+
         if total_diffs == 0:
             self.status_dot.config(text="✔", fg=ACCENT)
             suffix = " (Пользовательское)" if self.manual_overrides else ""
-            self.status_text.config(text=f"Игра оптимизирована{suffix}")
+            self.status_text.config(text=f"Игра оптимизирована{suffix}{fg_note}")
             if has_backup(fk):
                 tk.Button(
                     self.btn_area,
@@ -1251,7 +1258,7 @@ class NvidiaStyleApp(tk.Tk):
                 ).pack(side="right")
         else:
             self.status_dot.config(text="●", fg=MUTED)
-            self.status_text.config(text=f"Доступна оптимизация ({total_diffs})")
+            self.status_text.config(text=f"Доступна оптимизация ({total_diffs}){fg_note}")
             if is_custom:
                 tk.Button(
                     self.btn_area,
